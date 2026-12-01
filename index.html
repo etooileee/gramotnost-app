@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Тренажер грамотности — Интерактивное веб-приложение</title>
+  <style>
+    body {
+      background-color: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    #literacy-app {
+      max-width: 650px;
+      margin: 20px auto;
+      background: #ffffff;
+      border-radius: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      padding: 30px;
+      border: 1px solid #eef0f4;
+      color: #1a1a1a;
+    }
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .stats-badge {
+      background: #f4f6fa;
+      padding: 8px 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .progress-container {
+      width: 100%;
+      height: 10px;
+      background: #eef0f4;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 25px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #4f46e5, #06b6d4);
+      transition: width 0.4s ease;
+    }
+    .topic-tag {
+      display: inline-block;
+      background: #e0e7ff;
+      color: #4f46e5;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+    }
+    .question-text {
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+    .options-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .option-btn {
+      background: #f8fafc;
+      border: 2px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 15px 20px;
+      font-size: 16px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-weight: 500;
+      color: #1e293b;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: #4f46e5;
+      background: #f5f7ff;
+    }
+    .option-btn.correct {
+      background: #dcfce7;
+      border-color: #22c55e;
+      color: #15803d;
+    }
+    .option-btn.wrong {
+      background: #fee2e2;
+      border-color: #ef4444;
+      color: #b91c1c;
+    }
+    .feedback-box {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 12px;
+      font-size: 15px;
+      line-height: 1.5;
+      display: none;
+    }
+    .feedback-box.show {
+      display: block;
+    }
+    .feedback-correct {
+      background: #f0fdf4;
+      border-left: 4px solid #22c55e;
+      color: #166534;
+    }
+    .feedback-wrong {
+      background: #fef2f2;
+      border-left: 4px solid #ef4444;
+      color: #991b1b;
+    }
+    .next-btn {
+      margin-top: 20px;
+      width: 100%;
+      background: #4f46e5;
+      color: #ffffff;
+      border: none;
+      padding: 15px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: none;
+    }
+    .next-btn:hover {
+      background: #4338ca;
+    }
+    .result-screen {
+      text-align: center;
+      display: none;
+    }
+    .rank-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #4f46e5;
+      margin: 15px 0 10px;
+    }
+    .restart-btn {
+      margin-top: 20px;
+      background: #1e293b;
+      color: #fff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<div id="literacy-app">
+  <div id="quiz-screen">
+    <div class="app-header">
+      <div class="stats-badge">⭐ Опыт: <span id="xp-count">0</span> XP</div>
+      <div class="stats-badge">Жизни: <span id="lives-count">❤️❤️❤️</span></div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="topic-tag" id="topic-tag">Орфография</div>
+    <div class="question-text" id="question-text">Загрузка вопроса...</div>
+
+    <div class="options-grid" id="options-grid"></div>
+
+    <div class="feedback-box" id="feedback-box"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">Продолжить ➔</button>
+  </div>
+
+  <div class="result-screen" id="result-screen">
+    <div style="font-size: 50px;" id="result-emoji">🏆</div>
+    <div class="rank-title" id="rank-title">Магистр грамотности</div>
+    <p id="result-desc" style="color: #64748b; font-size: 16px; line-height: 1.5;"></p>
+    <div class="stats-badge" style="justify-content: center; margin: 20px auto; max-width: 200px;">
+      Итоговый счет: <span id="final-xp">0</span> XP
+    </div>
+    <button class="restart-btn" onclick="restartQuiz()">Пройти заново 🔄</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    {
+      topic: "Орфография: Н и НН",
+      question: "Как правильно пишется слово в предложении: «На столе стояла глиня...ая ваза»?",
+      options: ["глиняная (одна Н)", "глинянная (две Н)"],
+      correct: 0,
+      hint: "В суффиксах -АН-, -ЯН-, -ИН- отыменных прилагательных пишется одна буква Н (исключения: стеклянный, оловянный, деревянный)."
+    },
+    {
+      topic: "Орфография: Н и НН",
+      question: "Выберите верный вариант: «Мы купили свежемороже...ую рыбу».",
+      options: ["свежемороженую (одна Н)", "свежемороженную (две Н)"],
+      correct: 0,
+      hint: "Сложные слова с первой частью «свеже-» не влияют на написание: от глагола несовершенного вида «морозить» без приставки пишется одна Н."
+    },
+    {
+      topic: "Пунктуация: Обороты",
+      question: "Нужна ли запятая на месте цифры (1): «Книга (1) прочитанная мною за ночь (2) оказалась захватывающей»?",
+      options: ["Да, запятые нужны на месте (1) и (2)", "Нет, запятые не нужны"],
+      correct: 0,
+      hint: "Причастный оборот «прочитанная мною за ночь» стоит ПОСЛЕ определяемого слова «книга», поэтому выделяется запятыми с обеих сторон."
+    },
+    {
+      topic: "Пунктуация: Обороты",
+      question: "Где правильно расставлены знаки: «Он шел по улице (1) не глядя по сторонам (2) и думал о проекте»?",
+      options: ["Запятые нужны только на месте (1) и (2)", "Запятая нужна только на месте (1)", "Запятые вообще не нужны"],
+      correct: 0,
+      hint: "Деепричастный оборот «не глядя по сторонам» обособляется запятыми с обеих сторон независимо от места в предложении."
+    },
+    {
+      topic: "Орфоэпия: Ударения",
+      question: "На какой слог падает ударение в слове «баловать»?",
+      options: ["бАловать", "баловАть"],
+      correct: 1,
+      hint: "Запоминалка: «Детей не нужно бАловать, их надо баловАть». Ударение падает на последний слог."
+    },
+    {
+      topic: "Орфоэпия: Ударения",
+      question: "Выберите правильный вариант ударения:",
+      options: ["крАсивее", "красИвее"],
+      correct: 1,
+      hint: "В сравнительной степени прилагательного ударение сохраняется на основе: красИвый ➔ красИвее."
+    }
+  ];
+
+  let currentIdx = 0;
+  let xp = 0;
+  let lives = 3;
+
+  function loadQuestion() {
+    const q = questions[currentIdx];
+    document.getElementById("topic-tag").innerText = q.topic;
+    document.getElementById("question-text").innerText = q.question;
+    document.getElementById("progress-bar").style.width = ((currentIdx / questions.length) * 100) + "%";
+    
+    const optionsGrid = document.getElementById("options-grid");
+    optionsGrid.innerHTML = "";
+    
+    const feedback = document.getElementById("feedback-box");
+    feedback.className = "feedback-box";
+    feedback.innerText = "";
+    document.getElementById("next-btn").style.display = "none";
+
+    q.options.forEach((opt, index) => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.innerText = opt;
+      btn.onclick = () => checkAnswer(index, btn);
+      optionsGrid.appendChild(btn);
+    });
+  }
+
+  function checkAnswer(selectedIndex, btnElement) {
+    const q = questions[currentIdx];
+    const buttons = document.querySelectorAll(".option-btn");
+    buttons.forEach(b => b.disabled = true);
+
+    const feedback = document.getElementById("feedback-box");
+    
+    if (selectedIndex === q.correct) {
+      btnElement.classList.add("correct");
+      xp += 20;
+      document.getElementById("xp-count").innerText = xp;
+      feedback.className = "feedback-box show feedback-correct";
+      feedback.innerHTML = "<strong>Отлично! +20 XP</strong><br>" + q.hint;
+    } else {
+      btnElement.classList.add("wrong");
+      buttons[q.correct].classList.add("correct");
+      lives--;
+      updateLives();
+      feedback.className = "feedback-box show feedback-wrong";
+      feedback.innerHTML = "<strong>Ошибка! -1 жизнь</strong><br>" + q.hint;
+    }
+
+    document.getElementById("next-btn").style.display = "block";
+  }
+
+  function updateLives() {
+    let hearts = "";
+    for (let i = 0; i < lives; i++) hearts += "❤️";
+    for (let i = lives; i < 3; i++) hearts += "🖤";
+    document.getElementById("lives-count").innerText = hearts;
+  }
+
+  function nextQuestion() {
+    if (lives <= 0) {
+      showResults(true);
+      return;
+    }
+    currentIdx++;
+    if (currentIdx < questions.length) {
+      loadQuestion();
+    } else {
+      showResults(false);
+    }
+  }
+
+  function showResults(gameOver) {
+    document.getElementById("quiz-screen").style.display = "none";
+    const resScreen = document.getElementById("result-screen");
+    resScreen.style.display = "block";
+    document.getElementById("final-xp").innerText = xp;
+
+    if (gameOver) {
+      document.getElementById("result-emoji").innerText = "💔";
+      document.getElementById("rank-title").innerText = "Попытки закончились";
+      document.getElementById("result-desc").innerText = "Не расстраивайся! Повтори карточки-шпаргалки и попробуй пройти испытание снова.";
+    } else if (xp >= 100) {
+document.getElementById("result-emoji").innerText = "👑";
+document.getElementById("rank-title").innerText = "Ранг: Магистр грамотности";
+document.getElementById("result-desc").innerText = "Блестящий результат! Ты отлично знаешь орфографию, пунктуацию и орфоэпию.";
+} else {
+document.getElementById("result-emoji").innerText = "🚀";
+document.getElementById("rank-title").innerText = "Ранг: Уверенный практик";
+document.getElementById("result-desc").innerText = "Хороший старт! Пара тренировок — и ты доведешь свои знания до идеала.";
+}
+}
+function restartQuiz() {
+currentIdx = 0;
+xp = 0;
+lives = 3;
+document.getElementById("xp-count").innerText = "0";
+updateLives();
+document.getElementById("result-screen").style.display = "none";
+document.getElementById("quiz-screen").style.display = "block";
+loadQuestion();
+}
+loadQuestion();
+</script>
+</body>
+</html>
+
